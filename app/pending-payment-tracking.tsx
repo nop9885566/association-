@@ -52,6 +52,12 @@ function formatAmount(amount: number): string {
   return amount.toLocaleString("th-TH", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 }
 
+function getSemesterRate(classroom: string): number | null {
+  if (classroom.startsWith("อ.")) return 800;
+  if (classroom.startsWith("ป.")) return 1200;
+  return null;
+}
+
 function getOutstandingFees(student: PaymentTrackingRow) {
   return [
     {
@@ -103,17 +109,25 @@ function PaymentCell({
   count,
   waiting,
   rejected,
+  expectedAmount,
 }: {
   total: number;
   paid: number;
   count: number;
   waiting: boolean;
   rejected: boolean;
+  expectedAmount: number | null;
 }) {
   const status = getPaymentStatus(count, paid, total, waiting, rejected);
+  const displayedAmount = count === 0 ? expectedAmount : total;
   return (
     <td>
-      <strong className="tracking-amount">{count === 0 ? "—" : `${formatAmount(total)} บาท`}</strong>
+      <strong className="tracking-amount">
+        {displayedAmount === null ? "—" : `${formatAmount(displayedAmount)} บาท`}
+      </strong>
+      {count === 0 && expectedAmount !== null && (
+        <small className="tracking-paid-amount">อัตราที่กำหนด</small>
+      )}
       {count > 0 && paid > 0 && paid < total && (
         <small className="tracking-paid-amount">อนุมัติแล้ว {formatAmount(paid)} บาท</small>
       )}
@@ -353,6 +367,7 @@ export default function PendingPaymentTracking() {
                   count={student.membershipItemCount}
                   waiting={student.membershipWaiting}
                   rejected={student.membershipRejected}
+                  expectedAmount={200}
                 />
                 <PaymentCell
                   total={student.semester1Total}
@@ -360,6 +375,7 @@ export default function PendingPaymentTracking() {
                   count={student.semester1ItemCount}
                   waiting={student.semester1Waiting}
                   rejected={student.semester1Rejected}
+                  expectedAmount={getSemesterRate(student.classroom)}
                 />
                 <PaymentCell
                   total={student.semester2Total}
@@ -367,6 +383,7 @@ export default function PendingPaymentTracking() {
                   count={student.semester2ItemCount}
                   waiting={student.semester2Waiting}
                   rejected={student.semester2Rejected}
+                  expectedAmount={getSemesterRate(student.classroom)}
                 />
                 <td>
                   <div className="tracking-actions">
